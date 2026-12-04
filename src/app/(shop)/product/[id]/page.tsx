@@ -209,7 +209,7 @@ export default function ProductPage() {
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setConflict(null)}>
           <div className="w-full max-w-lg rounded-t-3xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <h2 className="mb-2 text-lg font-bold">السلة فيها منتجات من صيدلية أخرى</h2>
-            <p className="mb-4 text-sm text-muted">كل طلب يكون من صيدلية واحدة. سلتك الحالية من {cart.pharmacyName}. هل تريد تفريغها والبدء من {conflict.pharmacy_name}؟</p>
+            <p className="mb-4 text-sm text-muted">كل طلب يكون من صيدلية واحدة. سلتك الحالية من {cart.pharmacyName ?? "أقرب صيدلية متاحة"}. هل تريد تفريغها والبدء من {conflict.pharmacy_name}؟</p>
             <div className="flex gap-2">
               <Button block onClick={() => doAdd(conflict, true)}>تفريغ السلة والإضافة</Button>
               <Button block variant="secondary" onClick={() => setConflict(null)}>إلغاء</Button>

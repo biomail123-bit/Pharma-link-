@@ -23,7 +23,7 @@ export const useCart = cartStore.use;
 /** One order = one pharmacy. Returns false if the cart holds another pharmacy's items. */
 export function canAddFrom(pharmacyId: string) {
   const c = cartStore.get();
-  return !c.pharmacyId || c.pharmacyId === pharmacyId || c.items.length === 0;
+  return c.items.length === 0 || c.pharmacyId === pharmacyId;
 }
 
 export function addToCart(pharmacy: { id: string; name: string }, item: Omit<CartItem, "qty">, qty = 1) {

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { egp } from "@/lib/format";
 import { Badge } from "./ui";
+import { QuickAdd } from "./quick-add";
 
 export type Offer = {
   id: string; type: string; title_ar: string; body_ar: string | null; offer_text: string | null; discount_percent: number | null;
@@ -30,7 +31,13 @@ export function OfferCard({ o }: { o: Offer }) {
           )}
         </p>
       )}
-      <p className="mt-auto text-xs text-muted">{o.pharmacy_name} · ينتهي {new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date(o.ends_at))}</p>
+      <div className="mt-auto flex items-end justify-between gap-2">
+        <p className="text-xs text-muted">{o.pharmacy_name} · ينتهي {new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date(o.ends_at))}</p>
+        {o.product_id && o.price != null && (
+          <QuickAdd productHref={`/product/${o.product_id}`} pharmacy={{ id: o.pharmacy_id, name: o.pharmacy_name }}
+            item={{ productId: o.product_id, name: o.product_name ?? o.title_ar, detail: [o.strength, o.pack_size].filter(Boolean).join(" · "), price: Number(o.offer_price ?? o.price) }} />
+        )}
+      </div>
     </div>
   );
   return o.product_id ? <Link href={`/product/${o.product_id}`}>{body}</Link> : body;

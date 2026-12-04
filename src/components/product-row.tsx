@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { egp, productLabel, REG_CLASS_LABEL } from "@/lib/format";
 import { Badge } from "./ui";
+import { QuickAdd } from "./quick-add";
 
 export type ProductHit = {
   id: string; name_ar: string; name_en: string | null; brand: string | null; strength: string | null; dosage_form: string | null;
@@ -37,6 +38,9 @@ export function ProductRow({ p }: { p: ProductHit }) {
           <p className="text-[11px] text-muted">يبدأ من</p>
           <p className="num font-bold text-brand">{egp(p.min_price)}</p>
         </div>
+      )}
+      {Number(p.offers_count) > 0 && (
+        <QuickAdd productHref={`/product/${p.id}`} item={{ productId: p.id, name: p.name_ar, detail: productLabel(p), price: Number(p.min_price ?? 0), regulatoryClass: p.regulatory_class }} />
       )}
     </Link>
   );
