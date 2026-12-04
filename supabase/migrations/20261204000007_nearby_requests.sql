@@ -1,4 +1,4 @@
--- Pharma Link: "request from the nearest available pharmacy".
+-- Pharma Link: "request from the nearest available pharmacy". Safe to run more than once.
 -- A second way to order, next to choosing a pharmacy yourself.
 --   1. The customer sends a request (items, area, pickup/delivery, payment method, optional max total).
 --   2. Every eligible nearby pharmacy sees it (without the customer's name, phone or address).
@@ -10,11 +10,11 @@
 --   5. If a pharmacy says "not available", or the customer says no to an offer, the request goes back to
 --      the remaining nearby pharmacies. An order is never moved to a pharmacy the customer has not approved.
 
-create type public.request_status as enum ('open', 'offered', 'confirmed', 'expired', 'cancelled');
+do $$ begin create type public.request_status as enum ('open', 'offered', 'confirmed', 'expired', 'cancelled'); exception when duplicate_object then null; end $$;
 
-create sequence public.request_number_seq start 1001;
+create sequence if not exists public.request_number_seq start 1001;
 
-create table public.order_requests (
+create table if not exists public.order_requests (
   id                  uuid primary key default gen_random_uuid(),
   request_number      text not null unique default ('RQ-' || nextval('public.request_number_seq')),
   customer_id         uuid not null references public.profiles(id),
@@ -43,21 +43,22 @@ create table public.order_requests (
   updated_at          timestamptz not null default now(),
   constraint req_delivery_needs_address check (fulfillment = 'pickup' or delivery_address is not null)
 );
-create index on public.order_requests (status, area_id, created_at desc);
-create index on public.order_requests (customer_id, created_at desc);
-create index on public.order_requests (offer_pharmacy_id) where status = 'offered';
+create index if not exists order_requests_status_idx on public.order_requests (status, area_id, created_at desc);
+create index if not exists order_requests_customer_idx on public.order_requests (customer_id, created_at desc);
+create index if not exists order_requests_offer_idx on public.order_requests (offer_pharmacy_id) where status = 'offered';
 
-create table public.order_request_items (
+create table if not exists public.order_request_items (
   id                uuid primary key default gen_random_uuid(),
   request_id        uuid not null references public.order_requests(id) on delete cascade,
   product_id        uuid not null references public.products(id),
   product_snapshot  jsonb not null,
   quantity          integer not null check (quantity between 1 and 100)
 );
-create index on public.order_request_items (request_id);
+create index if not exists order_request_items_req_idx on public.order_request_items (request_id);
 
-alter table public.orders add column request_id uuid references public.order_requests(id);
+alter table public.orders add column if not exists request_id uuid references public.order_requests(id);
 
+drop trigger if exists order_requests_touch on public.order_requests;
 create trigger order_requests_touch before update on public.order_requests
   for each row execute function public.touch_updated_at();
 
@@ -66,7 +67,9 @@ alter table public.order_request_items enable row level security;
 
 -- Customers read their own requests; admins read all. Pharmacies only go through the functions below,
 -- which never reveal the customer's identity before the customer confirms.
+drop policy if exists req_own_read on public.order_requests;
 create policy req_own_read on public.order_requests for select using (customer_id = auth.uid() or public.is_admin());
+drop policy if exists req_items_read on public.order_request_items;
 create policy req_items_read on public.order_request_items for select using (
   exists (select 1 from public.order_requests r where r.id = order_request_items.request_id)
 );
@@ -460,4 +463,8 @@ begin
 end; $$;
 grant execute on function public.get_request_offer(uuid) to authenticated;
 
-alter publication supabase_realtime add table public.order_requests;
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'order_requests') then
+    alter publication supabase_realtime add table public.order_requests;
+  end if;
+end $$;
