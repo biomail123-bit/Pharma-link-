@@ -52,7 +52,7 @@ function LoginInner() {
       <div className="flex flex-col gap-4 p-5">
         {step === "phone" && (
           <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex flex-col gap-4">
-            <p className="text-sm text-muted">ادخل برقم موبايلك. هنبعتلك كود تأكيد في رسالة SMS. لا نحتاج كلمة سر.</p>
+            <p className="text-sm text-muted">ادخل برقم موبايلك. هنبعتلك كود تأكيد على واتساب. لا نحتاج كلمة سر.</p>
             <Field label="رقم الموبايل" id="phone">
               <input id="phone" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01012345678" className={inputCls + " text-left"} />
             </Field>
