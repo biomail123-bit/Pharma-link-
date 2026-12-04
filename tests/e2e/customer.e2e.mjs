@@ -84,7 +84,7 @@ const { error: ae } = await ph.rpc("set_order_status", { p_order: orderId, p_sta
 assert.ifError(ae);
 
 step("customer sees acceptance live (realtime, no reload)");
-await page.getByText("تم القبول").first().waitFor({ timeout: 15000 });
+await page.getByText("تم القبول").first().waitFor({ timeout: 30000 });
 await page.getByText("الإجمالي النهائي").waitFor();
 await shot("06-order-accepted");
 

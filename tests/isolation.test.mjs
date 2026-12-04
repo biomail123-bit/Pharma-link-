@@ -26,6 +26,10 @@ async function emailLogin(email) {
 async function phoneLogin(phone) {
   const cl = mk();
   let r = await cl.auth.signInWithOtp({ phone });
+  for (let i = 0; r.error?.code === 'over_sms_send_rate_limit' && i < 5; i++) {
+    await new Promise((ok) => setTimeout(ok, 2500)); // local auth allows one SMS per 2 s per number
+    r = await cl.auth.signInWithOtp({ phone });
+  }
   if (r.error) throw r.error;
   r = await cl.auth.verifyOtp({ phone, token: '123456', type: 'sms' });
   if (r.error) throw r.error;

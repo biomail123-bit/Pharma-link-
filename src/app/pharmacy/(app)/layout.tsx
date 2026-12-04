@@ -30,6 +30,24 @@ export default function PharmacyAppLayout({ children }: { children: React.ReactN
   const sel = selectedPharmacy.use();
   const ph = useMemo(() => roles.data?.pharmacies.find((p) => p.id === sel) ?? roles.data?.pharmacies[0] ?? null, [roles.data, sel]);
   const [pending, setPending] = useState<number | null>(null);
+  const [nearby, setNearby] = useState<number | null>(null);
+
+  // Nearby requests ("first pharmacy to confirm takes it"): refresh on any new notification and every 20 s.
+  useEffect(() => {
+    if (!ph || ph.status !== "active") return;
+    const sb = supabase();
+    let last = -1;
+    const count = () => sb.rpc("pharmacy_nearby_requests", { p_pharmacy: ph.id }).then(({ data }) => {
+      const n = ((data as { status: string }[] | null) ?? []).filter((r) => r.status === "open").length;
+      if (last >= 0 && n > last) beep();
+      last = n;
+      setNearby(n);
+    });
+    count();
+    const t = setInterval(count, 20000);
+    const ch = sb.channel(`ph-notif-${ph.id}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => count()).subscribe();
+    return () => { clearInterval(t); sb.removeChannel(ch); };
+  }, [ph]);
 
   useEffect(() => {
     if (!ph || ph.status !== "active") return;
@@ -63,6 +81,7 @@ export default function PharmacyAppLayout({ children }: { children: React.ReactN
   const nav = [
     { href: "/pharmacy", label: "الرئيسية", exact: true },
     { href: "/pharmacy/orders", label: "الطلبات", badge: pending },
+    { href: "/pharmacy/requests", label: "طلبات قريبة", badge: nearby },
     { href: "/pharmacy/inventory", label: "المخزون والأسعار" },
     { href: "/pharmacy/offers", label: "العروض" },
     { href: "/pharmacy/reports", label: "التقارير" },

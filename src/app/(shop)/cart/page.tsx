@@ -41,7 +41,7 @@ export default function CartPage() {
         <Card className="flex items-center justify-between">
           <div>
             <p className="text-xs text-muted">الطلب من</p>
-            <p className="font-bold">{cart.pharmacyName}</p>
+            <p className="font-bold">{cart.pharmacyName ?? "أقرب صيدلية متاحة"}</p>
           </div>
           {cart.replacesOrderId && <Badge tone="info">بديل لطلب سابق</Badge>}
         </Card>
@@ -57,10 +57,10 @@ export default function CartPage() {
                   {l && <p className="text-[11px] text-muted">آخر تحديث للمخزون {timeAgo(l.last_updated_at)}</p>}
                   {live && (!l || !l.is_available) && <Badge tone="danger">لم يعد متوفرًا في هذه الصيدلية</Badge>}
                 </div>
-                <p className="num font-bold">{egp(i.price * i.qty)}</p>
+                <p className="num font-bold">{i.price ? egp(i.price * i.qty) : "—"}</p>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted">{egp(i.price)} للوحدة</span>
+                <span className="text-xs text-muted">{i.price ? `${cart.pharmacyId ? "" : "من "}${egp(i.price)} للوحدة` : "السعر تحدده الصيدلية"}</span>
                 <div className="flex items-center gap-1" role="group" aria-label={`كمية ${i.name}`}>
                   <button onClick={() => setQty(i.productId, i.qty - 1)} aria-label="إنقاص" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-lg">−</button>
                   <span className="num w-8 text-center font-semibold">{i.qty}</span>
@@ -75,8 +75,15 @@ export default function CartPage() {
           <span className="num text-lg font-bold">{egp(cartSubtotal(cart))}</span>
         </Card>
         <p className="text-xs text-muted">السعر النهائي والتوفر تؤكدهما الصيدلية عند قبول الطلب. رسوم التوصيل تظهر في الخطوة التالية.</p>
-        {unavailable.length > 0 && <ErrorBox>احذف المنتجات غير المتوفرة أو اختر صيدلية أخرى قبل المتابعة.</ErrorBox>}
-        <Button block disabled={unavailable.length > 0} onClick={() => router.push("/checkout")}>متابعة الطلب</Button>
+        {cart.pharmacyId ? (
+          <>
+            {unavailable.length > 0 && <ErrorBox>احذف المنتجات غير المتوفرة أو اختر صيدلية أخرى قبل المتابعة.</ErrorBox>}
+            <Button block disabled={unavailable.length > 0} onClick={() => router.push("/checkout")}>متابعة الطلب من {cart.pharmacyName}</Button>
+            <Button block variant="secondary" onClick={() => router.push("/request")}>أو اطلبه من أقرب صيدلية متاحة</Button>
+          </>
+        ) : (
+          <Button block onClick={() => router.push("/request")}>اطلب من أقرب صيدلية متاحة</Button>
+        )}
       </div>
     </main>
   );

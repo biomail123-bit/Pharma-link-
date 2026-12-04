@@ -38,3 +38,9 @@ CHROME=/path/to/chrome node tests/e2e/admin.e2e.mjs
 ```
 
 Deployment, admin setup and the pharmacy onboarding guide are in `docs/`.
+
+## Two ways to order
+1. **Choose a pharmacy yourself**: compare prices on the product page, add to cart, checkout (`place_order`).
+2. **Request from the nearest available pharmacy** (`/request`, migration 07): the request goes to every active pharmacy that serves the area and accepts the payment method, without the customer's name, phone or address. The first pharmacy to confirm availability and prices holds it (`offer_on_request`, row lock). The customer sees that pharmacy's name and the final total and approves with one tap (`respond_to_request_offer`), which creates an already-accepted order. Saying no, or a pharmacy saying "not available" (`decline_request`), passes it to the remaining pharmacies. An optional maximum total confirms automatically when every item is available and the total is within it. Requests expire after 2 hours. Pharmacies see these under **طلبات قريبة**.
+
+Existing production database: run `supabase/migrations/20261204000007_nearby_requests.sql` once in the SQL Editor.

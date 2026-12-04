@@ -61,7 +61,9 @@ export default function OrderPage() {
   useEffect(() => {
     const sb = supabase();
     const ch = sb.channel(`order-${id}`).on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => data.reload()).subscribe();
-    return () => { sb.removeChannel(ch); };
+    // fallback for dropped mobile connections: refresh every 20 s while the tab is visible
+    const t = setInterval(() => { if (document.visibilityState === "visible") data.reload(); }, 20000);
+    return () => { sb.removeChannel(ch); clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

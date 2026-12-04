@@ -7,6 +7,7 @@ import { useLoad, must } from "@/lib/data";
 import { ACTIVE_STATUSES, STATUS_LABEL, STATUS_TONE, dateTime, egp, type OrderStatus } from "@/lib/format";
 import { Badge, Card, Empty, ErrorBox, Loading, cx } from "@/components/ui";
 
+type Req = { id: string; request_number: string; status: "open" | "offered"; created_at: string };
 type Row = { id: string; order_number: string; status: OrderStatus; fulfillment: string; total_estimated: number; total_confirmed: number | null; created_at: string; pharmacies: { name_ar: string } | null };
 
 export default function OrdersPage() {
@@ -15,6 +16,11 @@ export default function OrdersPage() {
   const orders = useLoad(async () => {
     if (!user) return [] as Row[];
     return must(await supabase().from("orders").select("id, order_number, status, fulfillment, total_estimated, total_confirmed, created_at, pharmacies(name_ar)").order("created_at", { ascending: false }).limit(100)) as unknown as Row[];
+  }, [user?.id]);
+
+  const reqs = useLoad(async () => {
+    if (!user) return [] as Req[];
+    return must(await supabase().from("order_requests").select("id, request_number, status, created_at").in("status", ["open", "offered"]).order("created_at", { ascending: false })) as Req[];
   }, [user?.id]);
 
   const list = (orders.data ?? []).filter((o) => (tab === "active") === ACTIVE_STATUSES.includes(o.status));
@@ -34,7 +40,18 @@ export default function OrdersPage() {
         {(loading || (user && orders.loading)) && <Loading />}
         {!loading && !user && <Empty title="سجّل الدخول لمتابعة طلباتك" action={<Link href="/login?next=/orders" className="font-semibold text-brand">تسجيل الدخول</Link>} />}
         {orders.error && <ErrorBox onRetry={orders.reload}>{orders.error}</ErrorBox>}
-        {user && !orders.loading && list.length === 0 && <Empty title={tab === "active" ? "لا توجد طلبات جارية" : "لا توجد طلبات سابقة"} action={<Link href="/search" className="font-semibold text-brand">ابدأ البحث</Link>} />}
+        {user && !orders.loading && list.length === 0 && !(tab === "active" && reqs.data?.length) && <Empty title={tab === "active" ? "لا توجد طلبات جارية" : "لا توجد طلبات سابقة"} action={<Link href="/search" className="font-semibold text-brand">ابدأ البحث</Link>} />}
+        {tab === "active" && reqs.data?.map((r) => (
+          <Link key={r.id} href={`/requests/${r.id}`}>
+            <Card className="flex flex-col gap-1 border-brand">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">أقرب صيدلية متاحة</span>
+                <Badge tone={r.status === "offered" ? "ok" : "info"}>{r.status === "offered" ? "صيدلية قبلت · وافق" : "بندوّر على صيدلية"}</Badge>
+              </div>
+              <span className="text-xs text-muted">{r.request_number} · {dateTime(r.created_at)}</span>
+            </Card>
+          </Link>
+        ))}
         {list.map((o) => (
           <Link key={o.id} href={`/orders/${o.id}`}>
             <Card className="flex flex-col gap-1">

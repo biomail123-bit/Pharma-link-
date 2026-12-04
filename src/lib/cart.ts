@@ -37,6 +37,17 @@ export function addToCart(pharmacy: { id: string; name: string }, item: Omit<Car
   });
 }
 
+/** Add to a cart sent to the nearest available pharmacy (no pharmacy chosen). Keeps existing items. */
+export function addToCartAny(item: Omit<CartItem, "qty">, qty = 1) {
+  cartStore.set((c) => {
+    const existing = c.items.find((i) => i.productId === item.productId);
+    const items = existing
+      ? c.items.map((i) => (i.productId === item.productId ? { ...i, qty: Math.min(100, i.qty + qty) } : i))
+      : [...c.items, { ...item, qty }];
+    return { pharmacyId: null, pharmacyName: null, items, replacesOrderId: null };
+  });
+}
+
 export function setQty(productId: string, qty: number) {
   cartStore.set((c) => {
     const items = qty <= 0 ? c.items.filter((i) => i.productId !== productId) : c.items.map((i) => (i.productId === productId ? { ...i, qty: Math.min(100, qty) } : i));

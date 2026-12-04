@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { useArea } from "@/lib/area";
 import { useLoad, must } from "@/lib/data";
-import { addToCart, canAddFrom, useCart } from "@/lib/cart";
+import { addToCart, addToCartAny, canAddFrom, useCart } from "@/lib/cart";
 import { egp, productLabel, REG_CLASS_LABEL, timeAgo, isOpenNow, FRESHNESS_LABEL, type Freshness } from "@/lib/format";
 import { AreaPicker } from "@/components/area-picker";
 import { ProductThumb } from "@/components/product-row";
@@ -90,6 +90,14 @@ export default function ProductPage() {
     setAdded(o.pharmacy_id);
   };
 
+  const addAny = () => {
+    if (!p) return;
+    const prices = (offers.data ?? []).filter((o) => o.is_available).map(priceOf);
+    addToCartAny({ productId: p.id, name: p.name_ar, detail: productLabel(p), price: prices.length ? Math.min(...prices) : 0, regulatoryClass: p.regulatory_class });
+    setConflict(null);
+    router.push("/cart");
+  };
+
   if (product.loading) return <><BackHeader title="المنتج" /><Loading /></>;
   if (product.error) return <><BackHeader title="المنتج" /><div className="p-4"><ErrorBox onRetry={product.reload}>{product.error}</ErrorBox></div></>;
   if (!p) return <><BackHeader title="المنتج" /><div className="p-4"><Empty title="المنتج غير موجود" /></div></>;
@@ -114,6 +122,12 @@ export default function ProductPage() {
         {p.regulatory_class === "prescription" && (
           <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn">هذا الدواء يُصرف بروشتة. الصيدلي قد يطلب الاطلاع على الروشتة الأصلية عند الاستلام أو التسليم. لا نطلب رفع الروشتة على التطبيق.</p>
         )}
+
+        <Card className="flex flex-col gap-2 border-brand bg-brand-soft">
+          <p className="font-bold text-brand">مش عاوز تختار بنفسك؟</p>
+          <p className="text-sm">ابعت الطلب لكل الصيدليات القريبة مرة واحدة. أول صيدلية تأكد التوفر والسعر هتظهرلك باسمها والإجمالي، وإنت توافق بضغطة.</p>
+          <Button block onClick={addAny}>اطلبه من أقرب صيدلية متاحة</Button>
+        </Card>
 
         <section aria-labelledby="cmp-h" className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
@@ -200,6 +214,7 @@ export default function ProductPage() {
               <Button block onClick={() => doAdd(conflict, true)}>تفريغ السلة والإضافة</Button>
               <Button block variant="secondary" onClick={() => setConflict(null)}>إلغاء</Button>
             </div>
+            <button onClick={addAny} className="mt-3 w-full py-2 text-sm font-semibold text-brand">أو اطلب كل السلة من أقرب صيدلية متاحة</button>
           </div>
         </div>
       )}
