@@ -141,3 +141,9 @@ export function isOpenNow(hours: Record<string, { open: string; close: string } 
 }
 
 export const FRESHNESS_LABEL: Record<Freshness, string> = { fresh: "محدّث اليوم", recent: "محدّث هذا الأسبوع", stale: "تحديث قديم" };
+
+/** Pilot login (phone + password, no SMS code): each customer phone maps to a fixed internal email
+ *  that is never mailed (".invalid" is a reserved domain). +201012345678 -> p201012345678@phone.pharmalink.invalid */
+export function phoneLoginEmail(normPhone: string): string {
+  return `p${normPhone.replace(/\D/g, "")}@phone.pharmalink.invalid`;
+}
