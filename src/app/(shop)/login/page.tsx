@@ -2,89 +2,80 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
-import { errText, normalizeEgPhone } from "@/lib/format";
+import { errText, normalizeEgPhone, phoneLoginEmail } from "@/lib/format";
 import { BackHeader, Button, ErrorBox, Field, Loading, inputCls } from "@/components/ui";
 
 function LoginInner() {
   const router = useRouter();
   const next = useSearchParams().get("next") || "/account";
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/account";
-  const [step, setStep] = useState<"phone" | "code" | "name">("phone");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const norm = normalizeEgPhone(phone);
 
-  const send = async () => {
+  const signIn = async () => {
+    const { error } = await supabase().auth.signInWithPassword({ email: phoneLoginEmail(norm!), password });
+    if (error) return setErr(/invalid|credentials/i.test(error.message) ? "رقم الموبايل أو كلمة السر غلط" : errText(error));
+    router.replace(safeNext);
+  };
+
+  const submit = async () => {
     if (!norm) return setErr("اكتب رقم موبايل مصري صحيح مثل 01012345678");
-    if (!agree) return setErr("يجب الموافقة على الشروط وسياسة الخصوصية");
+    if (password.length < 6) return setErr("كلمة السر 6 أحرف على الأقل");
     setBusy(true); setErr(null);
-    const { error } = await supabase().auth.signInWithOtp({ phone: norm, options: { channel: "sms" } });
-    setBusy(false);
-    if (error) return setErr(/rate|seconds/i.test(error.message) ? "طلبت الكود أكثر من مرة، انتظر دقيقة ثم حاول مجددًا" : errText(error));
-    setStep("code");
-  };
-  const verify = async () => {
-    setBusy(true); setErr(null);
-    const { data, error } = await supabase().auth.verifyOtp({ phone: norm!, token: code.trim(), type: "sms" });
-    if (error || !data.user) { setBusy(false); return setErr(error && /expired|invalid/i.test(error.message) ? "الكود غير صحيح أو انتهت صلاحيته" : errText(error)); }
-    const { data: prof } = await supabase().from("profiles").select("full_name").eq("id", data.user.id).maybeSingle();
-    setBusy(false);
-    if (!prof?.full_name) return setStep("name");
-    router.replace(safeNext);
-  };
-  const saveName = async () => {
-    if (name.trim().length < 3) return setErr("اكتب اسمك (3 أحرف على الأقل)");
-    setBusy(true); setErr(null);
-    const { data: u } = await supabase().auth.getUser();
-    const { error } = await supabase().from("profiles").update({ full_name: name.trim() }).eq("id", u.user!.id);
-    setBusy(false);
-    if (error) return setErr(errText(error));
-    router.replace(safeNext);
+    try {
+      if (mode === "signup") {
+        if (name.trim().length < 3) return setErr("اكتب اسمك (3 أحرف على الأقل)");
+        if (!agree) return setErr("يجب الموافقة على الشروط وسياسة الخصوصية");
+        const res = await fetch("/api/customer/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: norm, password, full_name: name.trim() }),
+        });
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) return setErr(j.error ?? "تعذر إنشاء الحساب، حاول تاني");
+      }
+      await signIn();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <main>
-      <BackHeader title="تسجيل الدخول" />
+      <BackHeader title={mode === "login" ? "تسجيل الدخول" : "حساب جديد"} />
       <div className="flex flex-col gap-4 p-5">
-        {step === "phone" && (
-          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex flex-col gap-4">
-            <p className="text-sm text-muted">ادخل برقم موبايلك. هنبعتلك كود تأكيد في رسالة SMS. لا نحتاج كلمة سر.</p>
-            <Field label="رقم الموبايل" id="phone">
-              <input id="phone" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01012345678" className={inputCls + " text-left"} />
+        <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-4">
+          <p className="text-sm text-muted">{mode === "login" ? "ادخل برقم موبايلك وكلمة السر." : "اعمل حساب برقم موبايلك وكلمة سر تختارها."}</p>
+          <Field label="رقم الموبايل" id="phone">
+            <input id="phone" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01012345678" className={inputCls + " text-left"} />
+          </Field>
+          {mode === "signup" && (
+            <Field label="الاسم" id="name">
+              <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
             </Field>
+          )}
+          <Field label="كلمة السر" id="password" hint={mode === "signup" ? "6 أحرف على الأقل" : undefined}>
+            <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls + " text-left"} />
+          </Field>
+          {mode === "signup" && (
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" />
               <span>أوافق على <a href="/terms" target="_blank" className="text-brand underline">الشروط والأحكام</a> و<a href="/privacy" target="_blank" className="text-brand underline">سياسة الخصوصية</a></span>
             </label>
-            {err && <ErrorBox>{err}</ErrorBox>}
-            <Button busy={busy} block>إرسال الكود</Button>
-          </form>
-        )}
-        {step === "code" && (
-          <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="flex flex-col gap-4">
-            <p className="text-sm text-muted">بعتنا كود من 6 أرقام على <span dir="ltr" className="font-semibold">{norm}</span></p>
-            <Field label="كود التأكيد" id="code">
-              <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className={inputCls + " text-center text-xl tracking-[0.5em]"} />
-            </Field>
-            {err && <ErrorBox>{err}</ErrorBox>}
-            <Button busy={busy} block disabled={code.length !== 6}>تأكيد</Button>
-            <button type="button" onClick={() => { setStep("phone"); setCode(""); }} className="text-sm text-brand">تغيير الرقم أو إعادة الإرسال</button>
-          </form>
-        )}
-        {step === "name" && (
-          <form onSubmit={(e) => { e.preventDefault(); saveName(); }} className="flex flex-col gap-4">
-            <p className="text-sm text-muted">أهلًا بك! اكتب اسمك عشان الصيدلية تعرف الطلب باسم مين.</p>
-            <Field label="الاسم" id="name">
-              <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
-            </Field>
-            {err && <ErrorBox>{err}</ErrorBox>}
-            <Button busy={busy} block>حفظ ومتابعة</Button>
-          </form>
-        )}
+          )}
+          {err && <ErrorBox>{err}</ErrorBox>}
+          <Button busy={busy} block>{mode === "login" ? "دخول" : "إنشاء الحساب"}</Button>
+          <button type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setErr(null); }} className="text-sm text-brand">
+            {mode === "login" ? "أول مرة؟ اعمل حساب جديد" : "عندك حساب؟ ادخل"}
+          </button>
+          {mode === "login" && <p className="text-center text-xs text-muted">نسيت كلمة السر؟ كلم الصيدلية أو خدمة العملاء وهنساعدك.</p>}
+        </form>
       </div>
     </main>
   );
