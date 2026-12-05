@@ -14,6 +14,7 @@ import { OfferCard, type Offer } from "@/components/offer-card";
 import { PharmacyCard } from "@/components/pharmacy-card";
 import { useFavoriteIds } from "@/lib/favorites";
 import { loadPharmacies } from "@/lib/pharmacies";
+import { BrandMark } from "@/components/brand";
 
 type Cat = { id: number; name_ar: string; icon: string | null };
 const CAT_EMOJI: Record<string, [string, string]> = {
@@ -57,7 +58,7 @@ export default function Home() {
     <main>
       <section className="hero-grad rounded-b-[32px] px-4 pb-6 pt-4 text-white shadow-[0_10px_30px_rgb(11_107_92/0.25)]">
         <div className="mb-4 flex items-center justify-between">
-          <span className="text-lg font-bold">فارما لينك</span>
+          <span className="flex items-center gap-2 text-lg font-bold"><BrandMark size={28} tile /> فارما لينك</span>
           <AreaPicker />
         </div>
         <h1 className="mb-1 text-xl font-bold">{firstName ? `أهلًا ${firstName} 👋` : "دوّر على دوائك في صيدليات منطقتك"}</h1>

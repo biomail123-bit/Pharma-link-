@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { DemoBanner, cx } from "./ui";
+import { BrandMark } from "./brand";
 
 export type NavItem = { href: string; label: string; badge?: number | null; exact?: boolean };
 
@@ -23,7 +24,7 @@ export function StaffShell({ title, subtitle, nav, children, top, loginPath }: {
         <aside className="bg-[#10201d] text-[#d8e6e2] md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto">
           <div className="flex items-center justify-between px-4 py-4 md:block">
             <div>
-              <p className="text-[17px] font-bold text-white">فارما لينك</p>
+              <p className="flex items-center gap-2 text-[17px] font-bold text-white"><BrandMark size={24} tile /> فارما لينك</p>
               <div className="text-[13px]">{subtitle}</div>
             </div>
             <button onClick={signOut} className="text-xs underline md:hidden">خروج</button>

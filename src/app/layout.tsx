@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "قارن أسعار وتوفر الأدوية في صيدليات منطقتك واطلب للتوصيل أو الاستلام",
   applicationName: "Pharma Link",
   appleWebApp: { capable: true, title: "فارما لينك", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-180.png" },
 };
 
 export const viewport: Viewport = {

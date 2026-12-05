@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useAreas } from "@/lib/area";
 import { errText, normalizeEgPhone } from "@/lib/format";
 import { Button, ErrorBox, Field, inputCls } from "@/components/ui";
+import { BrandLogo } from "@/components/brand";
 
 export default function RegisterPharmacy() {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function RegisterPharmacy() {
   return (
     <main className="min-h-screen bg-ground p-4">
       <div className="mx-auto max-w-lg rounded-2xl border border-line bg-white p-6">
-        <p className="text-lg font-bold text-brand">فارما لينك</p>
+        <div className="mb-3"><BrandLogo width={140} /></div>
         <h1 className="mb-1 text-xl font-bold">سجّل صيدليتك</h1>
         <p className="mb-4 text-sm text-muted">بعد التسجيل تراجع الإدارة بيانات الترخيص وتفعّل الحساب، وتبدأ فترة تجربة مجانية.</p>
         <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-3">

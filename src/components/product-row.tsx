@@ -101,7 +101,7 @@ export function ProductCard({ p, x }: { p: ProductHit; x?: CardExtras }) {
             {available && price != null ? (
               <>
                 <p className="text-[10px] text-muted">أقل سعر</p>
-                <p className={"num text-xl font-bold leading-none " + (disc ? "text-[#d32f2f]" : "text-brand")}>{egp(price)}</p>
+                <p className="num text-xl font-bold leading-none text-[#d32f2f]">{egp(price)}</p>
                 {disc && x?.list_price != null && <p className="num text-[11px] text-muted">بدل <s>{egp(x.list_price)}</s></p>}
                 {units && <p className="num text-[11px] text-muted">{egp(price / units.n)} / {units.label}</p>}
               </>

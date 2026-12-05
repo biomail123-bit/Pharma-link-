@@ -1,6 +1,6 @@
 // Pharma Link service worker: installable PWA + offline fallback page.
 // Data (prices, availability, orders) is never cached: it must always be live.
-const CACHE = "pl-shell-v1";
+const CACHE = "pl-shell-v2";
 const SHELL = ["/offline.html", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

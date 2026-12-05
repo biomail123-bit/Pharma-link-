@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { errText } from "@/lib/format";
 import { Button, ErrorBox, Field, Loading, inputCls } from "@/components/ui";
+import { BrandLogo } from "./brand";
 
 function Inner({ area }: { area: "pharmacy" | "admin" }) {
   const router = useRouter();
@@ -40,7 +41,7 @@ function Inner({ area }: { area: "pharmacy" | "admin" }) {
   return (
     <main className="grid min-h-screen place-items-center bg-ground p-4">
       <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-6">
-        <p className="text-lg font-bold text-brand">فارما لينك</p>
+        <div className="mb-3"><BrandLogo width={150} /></div>
         <h1 className="mb-4 text-xl font-bold">{area === "admin" ? "دخول إدارة المنصة" : "دخول الصيدليات"}</h1>
         <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-3">
           <Field label="البريد الإلكتروني" id="email"><input id="email" type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls + " text-left"} required /></Field>
