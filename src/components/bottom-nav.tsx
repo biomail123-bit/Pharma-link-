@@ -46,10 +46,10 @@ export function CartFab() {
   const path = usePathname();
   if (!n || path.startsWith("/cart") || path.startsWith("/checkout")) return null;
   return (
-    <Link href="/cart" className="fixed bottom-[88px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white shadow-lg">
+    <Link href="/cart" className="above-nav fixed left-1/2 z-30 flex max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white shadow-lg">
       <span>السلة</span>
       <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-brand">{n}</span>
-      <span className="opacity-80">· {cart.pharmacyName ?? "أقرب صيدلية متاحة"}</span>
+      <span className="truncate opacity-80">· {cart.pharmacyName ?? "أقرب صيدلية متاحة"}</span>
     </Link>
   );
 }

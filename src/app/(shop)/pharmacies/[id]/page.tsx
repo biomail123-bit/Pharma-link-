@@ -147,7 +147,7 @@ export default function PharmacyStore() {
       </div>
 
       {inThisCart > 0 && (
-        <div className="sticky bottom-[88px] z-20 px-4 pt-3">
+        <div className="above-nav sticky z-20 px-4 pt-3">
           <Button block onClick={() => router.push("/cart")}>🛒 كمّل الطلب من {p.name_ar} ({inThisCart})</Button>
         </div>
       )}

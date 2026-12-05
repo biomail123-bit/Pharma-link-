@@ -4,7 +4,7 @@ import { LiveNotices } from "@/components/live-notices";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="app-bg mx-auto min-h-screen max-w-lg pb-28">
+    <div className="app-bg mx-auto min-h-screen max-w-lg pb-nav">
       <DemoBanner />
       {children}
       <LiveNotices />

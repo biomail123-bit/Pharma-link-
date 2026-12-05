@@ -31,3 +31,7 @@ input, select, textarea, button { font: inherit; }
 .icon-tile.sm { width: 40px; height: 40px; border-radius: 14px; font-size: 21px; }
 .icon-tile > span { filter: drop-shadow(0 3px 3px rgb(0 0 0 / .16)); }
 .hero-grad { background: linear-gradient(135deg, #0b6b5c 0%, #0f8a74 60%, #19a389 100%); }
+
+/* Floating things that must sit fully above the bottom nav (nav ≈ 74px + its safe-area padding). */
+.above-nav { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 84px); }
+.pb-nav { padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 150px); }
