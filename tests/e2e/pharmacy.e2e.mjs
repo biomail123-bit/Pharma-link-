@@ -27,7 +27,7 @@ try {
   await page.getByLabel("كلمة المرور").fill("Demo#2026");
   await page.getByRole("button", { name: "دخول" }).click();
   await page.waitForURL(APP + "/pharmacy");
-  await page.getByText("ملخص اليوم").waitFor();
+  await page.getByText("المبيعات آخر 14 يوم").waitFor();
   await shot("p01-dashboard");
 
   step("customer places an order (API) and it appears live");

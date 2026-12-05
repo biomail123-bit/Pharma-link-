@@ -147,7 +147,9 @@ async function main() {
   for (const [k, cfg] of Object.entries(plan)) {
     const rows = productIds.map((pid, i) => ({
       pharmacy_id: ph[k], product_id: pid, price: Math.round(basePrices[i] * cfg.mult),
-      quantity: cfg.qty, is_available: !(k === 'rahma' && i === 0), last_updated_at: hoursAgo(cfg.ages[i]), last_updated_by: null,
+      quantity: k === 'shefa' && [3, 9].includes(i) ? 3 : cfg.qty, is_available: !(k === 'rahma' && i === 0), last_updated_at: hoursAgo(cfg.ages[i]), last_updated_by: null,
+      // a few items expiring soon so the dashboard alerts have something to show
+      expiry_date: k === 'shefa' ? new Date(Date.now() + ({ 4: 20, 7: 45 }[i] ?? 400) * 864e5).toISOString().slice(0, 10) : null,
     })).filter((_, i) => !cfg.skip.includes(i));
     await must(db.from('pharmacy_inventory').upsert(rows, { onConflict: 'pharmacy_id,product_id' }));
   }

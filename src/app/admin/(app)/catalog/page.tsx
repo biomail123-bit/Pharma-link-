@@ -25,6 +25,15 @@ export default function Catalog() {
     return must(await x.order("created_at", { ascending: false }).limit(300)) as unknown as P[];
   }, [st, q]);
 
+  const [bulk, setBulk] = useState<"idle" | "ask" | "busy">("idle");
+  const pendingCount = useLoad(async () => (await supabase().from("products").select("id", { count: "exact", head: true }).eq("status", "pending")).count ?? 0, [list.data]);
+  const approveAll = async () => {
+    setBulk("busy");
+    const { error } = await supabase().from("products").update({ status: "approved" }).eq("status", "pending");
+    setBulk("idle");
+    if (error) return setErr(errText(error));
+    list.reload();
+  };
   const setStatus = async (p: P, status: string) => {
     const { error } = await supabase().from("products").update({ status }).eq("id", p.id);
     if (error) return setErr(errText(error));
@@ -62,6 +71,14 @@ export default function Catalog() {
         <input aria-label="بحث" placeholder="الاسم أو الباركود" value={q} onChange={(e) => setQ(e.target.value)} className={inputCls + " max-w-72 py-2"} />
         <Chips label="الحالة" value={st} onChange={setSt} options={[["pending", "بانتظار الاعتماد"], ["approved", "معتمدة"], ["rejected", "مرفوضة"]]} />
       </div>
+      {isSuper && st === "pending" && !!pendingCount.data && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-brand-soft p-3 text-sm">
+          <span className="flex-1">فيه {pendingCount.data} صنف مستني الاعتماد (أغلبها من ملفات مخزون الصيدليات). الأصناف دي بتتسجل «بدون روشتة» لحد ما تعدّل تصنيفها.</span>
+          {bulk === "ask" ? (
+            <><Button className="py-2" onClick={approveAll}>أيوه، اعتمدهم كلهم</Button><Button variant="secondary" className="py-2" onClick={() => setBulk("idle")}>لا</Button></>
+          ) : <Button className="py-2" busy={bulk === "busy"} onClick={() => setBulk("ask")}>اعتماد الكل ({pendingCount.data})</Button>}
+        </div>
+      )}
       {err && <ErrorBox>{err}</ErrorBox>}
       {list.loading && <Loading />}
       {list.data?.length === 0 && <Empty title="لا توجد منتجات" />}

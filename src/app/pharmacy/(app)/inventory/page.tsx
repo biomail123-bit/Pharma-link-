@@ -6,13 +6,16 @@ import { usePharmacy } from "@/lib/pharmacy";
 import { errText, freshnessOf, productLabel, timeAgo, FRESHNESS_LABEL, REG_CLASS_LABEL } from "@/lib/format";
 import { Chips, PageHead, Table } from "@/components/staff-shell";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Loading, cx, inputCls } from "@/components/ui";
+import { downloadCsv } from "@/lib/csv";
+import { expiresSoon, expiryLabel, isLow, LOW_STOCK_DEFAULT } from "@/lib/stock-alerts";
+import { StockUpload } from "./upload";
 
 type Row = {
-  id: string; product_id: string; price: number; quantity: number | null; is_available: boolean; last_updated_at: string;
+  id: string; product_id: string; price: number; quantity: number | null; is_available: boolean; last_updated_at: string; expiry_date: string | null; low_stock_at: number | null;
   products: { name_ar: string; name_en: string | null; strength: string | null; dosage_form: string | null; pack_size: string | null; barcode: string | null; status: string; regulatory_class: string } | null;
 };
-type Edit = { price: string; qty: string; avail: boolean };
-type Filter = "all" | "stale" | "off" | "pending";
+type Edit = { price: string; qty: string; avail: boolean; exp: string };
+type Filter = "all" | "stale" | "off" | "pending" | "low" | "expiry";
 
 export default function Inventory() {
   const { ph } = usePharmacy();
@@ -22,8 +25,9 @@ export default function Inventory() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [adding, setAdding] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
-  const inv = useLoad(async () => must(await supabase().from("pharmacy_inventory").select("id, product_id, price, quantity, is_available, last_updated_at, products(name_ar, name_en, strength, dosage_form, pack_size, barcode, status, regulatory_class)").eq("pharmacy_id", ph.id).order("last_updated_at").limit(2000)) as unknown as Row[], [ph.id]);
+  const inv = useLoad(async () => must(await supabase().from("pharmacy_inventory").select("id, product_id, price, quantity, is_available, last_updated_at, expiry_date, low_stock_at, products(name_ar, name_en, strength, dosage_form, pack_size, barcode, status, regulatory_class)").eq("pharmacy_id", ph.id).order("last_updated_at").limit(2000)) as unknown as Row[], [ph.id]);
 
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -32,22 +36,31 @@ export default function Inventory() {
       if (filter === "stale") return freshnessOf(r.last_updated_at) === "stale";
       if (filter === "off") return !r.is_available;
       if (filter === "pending") return r.products?.status !== "approved";
+      if (filter === "low") return isLow(r);
+      if (filter === "expiry") return expiresSoon(r);
       return true;
     });
   }, [inv.data, q, filter]);
   const staleIds = (inv.data ?? []).filter((r) => freshnessOf(r.last_updated_at) !== "fresh").map((r) => r.id);
 
-  const ed = (r: Row): Edit => edits[r.id] ?? { price: String(r.price), qty: r.quantity == null ? "" : String(r.quantity), avail: r.is_available };
+  const lowCount = (inv.data ?? []).filter((r) => isLow(r)).length;
+  const expCount = (inv.data ?? []).filter((r) => expiresSoon(r)).length;
+  const exportCurrent = () =>
+    downloadCsv("pharmalink-my-stock.csv", [
+      ["الباركود", "اسم الصنف", "السعر", "الكمية", "متوفر", "تاريخ الصلاحية", "حد النواقص"],
+      ...(inv.data ?? []).map((r) => [r.products?.barcode ?? "", [r.products?.name_ar, r.products?.strength].filter(Boolean).join(" "), r.price, r.quantity ?? "", r.is_available ? "نعم" : "لا", r.expiry_date ?? "", r.low_stock_at ?? ""]),
+    ]);
+  const ed = (r: Row): Edit => edits[r.id] ?? { price: String(r.price), qty: r.quantity == null ? "" : String(r.quantity), avail: r.is_available, exp: r.expiry_date ?? "" };
   const dirty = (r: Row) => {
     const e = edits[r.id];
-    return !!e && (Number(e.price) !== Number(r.price) || (e.qty === "" ? null : Number(e.qty)) !== r.quantity || e.avail !== r.is_available);
+    return !!e && (Number(e.price) !== Number(r.price) || (e.qty === "" ? null : Number(e.qty)) !== r.quantity || e.avail !== r.is_available || (e.exp || null) !== r.expiry_date);
   };
   const save = async (r: Row) => {
     const e = ed(r);
     if (!(Number(e.price) > 0)) return setMsg({ ok: false, text: "السعر يجب أن يكون أكبر من صفر" });
     if (e.qty !== "" && !(Number.isInteger(Number(e.qty)) && Number(e.qty) >= 0)) return setMsg({ ok: false, text: "الكمية رقم صحيح أو اتركها فارغة" });
     setBusy(r.id);
-    const { error } = await supabase().from("pharmacy_inventory").update({ price: Number(e.price), quantity: e.qty === "" ? null : Number(e.qty), is_available: e.avail }).eq("id", r.id);
+    const { error } = await supabase().from("pharmacy_inventory").update({ price: Number(e.price), quantity: e.qty === "" ? null : Number(e.qty), is_available: e.avail, expiry_date: e.exp || null }).eq("id", r.id);
     setBusy(null);
     if (error) return setMsg({ ok: false, text: errText(error) });
     const n = { ...edits }; delete n[r.id]; setEdits(n);
@@ -75,19 +88,26 @@ export default function Inventory() {
       <PageHead
         title="المخزون والأسعار"
         sub="العميل يرى السعر والتوفر وتاريخ آخر تحديث (وليس الكمية). كلما حدّثت أكثر زادت ثقة العملاء."
-        action={<div className="flex gap-2"><Button variant="secondary" busy={busy === "confirm"} disabled={!staleIds.length} onClick={() => confirmAll(staleIds)}>تأكيد كل ما لم يتحدث اليوم ({staleIds.length})</Button><Button onClick={() => setAdding(true)}>+ إضافة منتج</Button></div>}
+        action={<div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setUploading(true)}>📥 رفع ملف إكسل</Button><Button variant="secondary" disabled={!inv.data?.length} onClick={exportCurrent}>⬇️ تحميل مخزونك</Button><Button variant="secondary" busy={busy === "confirm"} disabled={!staleIds.length} onClick={() => confirmAll(staleIds)}>تأكيد كل ما لم يتحدث اليوم ({staleIds.length})</Button><Button onClick={() => setAdding(true)}>+ إضافة منتج</Button></div>}
       />
+      {uploading && <StockUpload onClose={() => setUploading(false)} onDone={() => inv.reload()} />}
+      {(lowCount > 0 || expCount > 0) && (
+        <div className="grid gap-2 md:grid-cols-2">
+          {lowCount > 0 && <button onClick={() => setFilter("low")} className="flex items-center gap-3 rounded-2xl border border-warn/30 bg-warn-soft p-3 text-right text-sm text-warn"><span className="text-2xl">📉</span><span><b>{lowCount} صنف قرّب يخلص</b><br />الكمية وصلت لحد النواقص ({LOW_STOCK_DEFAULT} أو اللي انت محدده). اطلبهم من المورد.</span></button>}
+          {expCount > 0 && <button onClick={() => setFilter("expiry")} className="flex items-center gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-3 text-right text-sm text-danger"><span className="text-2xl">⏰</span><span><b>{expCount} صنف صلاحيته قرّبت تخلص</b><br />خلال 60 يوم أو خلصت. راجعهم أو اعمل عليهم عرض.</span></button>}
+        </div>
+      )}
       {adding && <AddProduct existing={new Set((inv.data ?? []).map((r) => r.product_id))} onClose={() => setAdding(false)} onAdded={() => inv.reload()} />}
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label="بحث في المخزون" placeholder="ابحث بالاسم أو الباركود" value={q} onChange={(e) => setQ(e.target.value)} className={inputCls + " max-w-72 py-2"} />
-        <Chips label="تصفية" value={filter} onChange={setFilter} options={[["all", "الكل"], ["stale", "تحديث قديم"], ["off", "غير متوفر"], ["pending", "بانتظار اعتماد المنتج"]]} />
+        <Chips label="تصفية" value={filter} onChange={setFilter} options={[["all", "الكل"], ["low", `قرّب يخلص (${lowCount})`], ["expiry", `صلاحية قريبة (${expCount})`], ["stale", "تحديث قديم"], ["off", "غير متوفر"], ["pending", "بانتظار اعتماد المنتج"]]} />
       </div>
       {msg && <p role="status" className={cx("rounded-xl p-3 text-sm", msg.ok ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger")}>{msg.text}</p>}
       {inv.loading && !inv.data && <Loading />}
       {inv.error && <ErrorBox onRetry={inv.reload}>{inv.error}</ErrorBox>}
       {inv.data?.length === 0 && <Empty title="لم تضف منتجات بعد" body="أضف المنتجات المتوفرة عندك من الكتالوج لتظهر للعملاء في البحث." />}
       {!!rows.length && (
-        <Table head={["المنتج", "السعر (ج.م)", "الكمية (اختياري)", "التوفر", "آخر تحديث", ""]} minWidth={880}>
+        <Table head={["المنتج", "السعر (ج.م)", "الكمية (اختياري)", "الصلاحية", "التوفر", "آخر تحديث", ""]} minWidth={1040}>
           {rows.map((r) => {
             const e = ed(r);
             const f = freshnessOf(r.last_updated_at);
@@ -101,7 +121,11 @@ export default function Inventory() {
                   {r.products?.regulatory_class === "prescription" && <Badge>{REG_CLASS_LABEL.prescription}</Badge>}
                 </td>
                 <td><input aria-label="السعر" type="number" min="0" step="0.25" value={e.price} onChange={(x) => set({ price: x.target.value })} className="w-24 rounded-lg border border-[#cfd9d5] px-2 py-1.5 text-center" /></td>
-                <td><input aria-label="الكمية" type="number" min="0" step="1" placeholder="غير محدد" value={e.qty} onChange={(x) => set({ qty: x.target.value })} className="w-24 rounded-lg border border-[#cfd9d5] px-2 py-1.5 text-center" /></td>
+                <td><input aria-label="الكمية" type="number" min="0" step="1" placeholder="غير محدد" value={e.qty} onChange={(x) => set({ qty: x.target.value })} className="w-24 rounded-lg border border-[#cfd9d5] px-2 py-1.5 text-center" />{isLow(r) && <div><Badge tone="warn">قرّب يخلص</Badge></div>}</td>
+                <td>
+                  <input aria-label="تاريخ الصلاحية" type="date" value={e.exp} onChange={(x) => set({ exp: x.target.value })} className="w-36 rounded-lg border border-[#cfd9d5] px-2 py-1.5" />
+                  {(() => { const l = expiryLabel(r.expiry_date); return l && l.tone !== "ok" ? <div><Badge tone={l.tone}>{l.text}</Badge></div> : null; })()}
+                </td>
                 <td><button onClick={() => set({ avail: !e.avail })} aria-pressed={e.avail} className={cx("min-w-24 rounded-lg border px-3 py-1.5 text-[13px]", e.avail ? "border-ok bg-ok-soft text-ok" : "border-danger bg-danger-soft text-danger")}>{e.avail ? "متوفر" : "غير متوفر"}</button></td>
                 <td><Badge tone={f === "fresh" ? "ok" : f === "stale" ? "warn" : "neutral"}>{timeAgo(r.last_updated_at)}</Badge><div className="text-[11px] text-muted">{FRESHNESS_LABEL[f]}</div></td>
                 <td>
