@@ -3,6 +3,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { errText, normalizeEgPhone, phoneLoginEmail } from "@/lib/format";
+import { BrandLogo } from "@/components/brand";
 import { BackHeader, Button, ErrorBox, Field, Loading, inputCls } from "@/components/ui";
 
 function LoginInner() {
@@ -50,6 +51,7 @@ function LoginInner() {
     <main>
       <BackHeader title={mode === "login" ? "تسجيل الدخول" : "حساب جديد"} />
       <div className="flex flex-col gap-4 p-5">
+        <BrandLogo width={150} />
         <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-4">
           <p className="text-sm text-muted">{mode === "login" ? "ادخل برقم موبايلك وكلمة السر." : "اعمل حساب برقم موبايلك وكلمة سر تختارها."}</p>
           <Field label="رقم الموبايل" id="phone">
