@@ -38,8 +38,8 @@ function LoginInner() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ phone: norm, password, full_name: name.trim() }),
         });
-        const j = (await res.json().catch(() => ({}))) as { error?: string };
-        if (!res.ok) return setErr(j.error ?? "تعذر إنشاء الحساب، حاول تاني");
+        const j = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+        if (!res.ok) return setErr((j.error ?? `تعذر إنشاء الحساب (خطأ ${res.status} من السيرفر)`) + (j.code ? ` — ${j.code}` : ""));
       }
       await signIn();
     } finally {
