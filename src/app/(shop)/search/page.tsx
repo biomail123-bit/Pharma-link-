@@ -6,7 +6,7 @@ import { useArea } from "@/lib/area";
 import { useLoad, must } from "@/lib/data";
 import { AreaPicker } from "@/components/area-picker";
 import { BarcodeScanner } from "@/components/barcode-scanner";
-import { ProductRow, type ProductHit } from "@/components/product-row";
+import { ProductCard, type CardExtras, type ProductHit } from "@/components/product-row";
 import { Empty, ErrorBox, Loading, cx } from "@/components/ui";
 
 const PAGE = 30;
@@ -26,6 +26,13 @@ function SearchInner() {
     if (!q && !cat) return [] as ProductHit[];
     return must(await supabase().rpc("search_products", { p_query: q || null, p_category: cat, p_area: area?.id ?? null, p_limit: PAGE * page, p_offset: 0 })) as ProductHit[];
   }, [q, cat, area?.id, page]);
+
+  const ids = (res.data ?? []).map((p) => p.id);
+  const extras = useLoad(async () => {
+    if (!ids.length) return {} as Record<string, CardExtras>;
+    const rows = must(await supabase().rpc("product_card_extras", { p_products: ids, p_area: area?.id ?? null })) as (CardExtras & { product_id: string })[];
+    return Object.fromEntries(rows.map((r) => [r.product_id, r]));
+  }, [ids.join(","), area?.id]);
 
   const go = (nq: string, ncat: number | null) => {
     const p = new URLSearchParams();
@@ -67,7 +74,11 @@ function SearchInner() {
         {!res.loading && (q || cat) && res.data?.length === 0 && (
           <Empty title="لا توجد نتائج" body={area ? "جرّب كلمة أخرى أو غيّر المنطقة." : "جرّب كلمة أخرى."} />
         )}
-        {res.data?.map((p) => <ProductRow key={p.id} p={p} />)}
+        {!!res.data?.length && (
+          <div className="grid grid-cols-2 gap-3">
+            {res.data.map((p) => <ProductCard key={p.id} p={p} x={extras.data?.[p.id]} />)}
+          </div>
+        )}
         {res.data && res.data.length >= PAGE * page && (
           <button onClick={() => setPage(page + 1)} className="py-3 text-sm font-semibold text-brand">عرض المزيد</button>
         )}
