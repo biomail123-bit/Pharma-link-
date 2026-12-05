@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { egp, productLabel, REG_CLASS_LABEL } from "@/lib/format";
-import { Badge } from "./ui";
+import { Badge, IconTile } from "./ui";
 import { QuickAdd } from "./quick-add";
 
 export type ProductHit = {
@@ -9,22 +9,24 @@ export type ProductHit = {
   pack_size: string | null; image_url: string | null; regulatory_class: string; offers_count: number; min_price: number | null;
 };
 
-export function ProductThumb({ url, name }: { url?: string | null; name: string }) {
+const CLASS_EMOJI: Record<string, [string, string]> = {
+  prescription: ["💊", "#fde7e4"], otc: ["💊", "#e3f1fb"], supplement: ["🍊", "#fff0d9"], cosmetic: ["🧴", "#fbe7f1"],
+  medical_device: ["🩺", "#e6eefc"], controlled: ["💊", "#fde7e4"], other: ["🛍️", "#eaf5ef"],
+};
+
+export function ProductThumb({ url, regulatoryClass }: { url?: string | null; name: string; regulatoryClass?: string | null }) {
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" className="h-14 w-14 shrink-0 rounded-xl border border-line object-contain bg-white" />;
+    return <img src={url} alt="" className="h-14 w-14 shrink-0 rounded-2xl border border-line object-contain bg-white" />;
   }
-  return (
-    <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg font-bold text-brand">
-      {name.trim().charAt(0)}
-    </div>
-  );
+  const [e, tint] = CLASS_EMOJI[regulatoryClass ?? ""] ?? ["💊", "#e7f2ef"];
+  return <IconTile emoji={e} tint={tint} />;
 }
 
 export function ProductRow({ p }: { p: ProductHit }) {
   return (
-    <Link href={`/product/${p.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 hover:border-brand/40">
-      <ProductThumb url={p.image_url} name={p.name_ar} />
+    <Link href={`/product/${p.id}`} className="soft flex items-center gap-3 p-3">
+      <ProductThumb url={p.image_url} name={p.name_ar} regulatoryClass={p.regulatory_class} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{p.name_ar}</p>
         <p className="truncate text-xs text-muted">{productLabel(p) || p.name_en}</p>

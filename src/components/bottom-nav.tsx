@@ -22,14 +22,14 @@ const TABS = [
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav aria-label="التنقل الرئيسي" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+    <nav aria-label="التنقل الرئيسي" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(8px,env(safe-area-inset-bottom))]">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 rounded-[26px] border border-white/70 bg-white/90 px-1 py-1 shadow-[0_10px_30px_rgb(16_40_36/0.12)] backdrop-blur">
         {TABS.map((t) => {
           const on = t.href === "/" ? path === "/" : path.startsWith(t.href);
           return (
             <li key={t.href}>
-              <Link href={t.href} aria-current={on ? "page" : undefined} className={cx("flex flex-col items-center gap-0.5 py-2 text-[11px]", on ? "text-brand font-semibold" : "text-muted")}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg>
+              <Link href={t.href} aria-current={on ? "page" : undefined} className={cx("flex flex-col items-center gap-0.5 py-1.5 text-[11px]", on ? "text-brand font-semibold" : "text-muted")}>
+                <span className={cx("grid h-8 w-12 place-items-center rounded-full", on && "bg-brand-soft")}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg></span>
                 {t.label}
               </Link>
             </li>
@@ -46,7 +46,7 @@ export function CartFab() {
   const path = usePathname();
   if (!n || path.startsWith("/cart") || path.startsWith("/checkout")) return null;
   return (
-    <Link href="/cart" className="fixed bottom-[76px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white shadow-lg">
+    <Link href="/cart" className="fixed bottom-[88px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white shadow-lg">
       <span>السلة</span>
       <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-brand">{n}</span>
       <span className="opacity-80">· {cart.pharmacyName ?? "أقرب صيدلية متاحة"}</span>

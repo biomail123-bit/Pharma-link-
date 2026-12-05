@@ -65,7 +65,7 @@ try {
   await pharm.getByText("في انتظار موافقة العميل").waitFor();
 
   step("customer: sees pharmacy + total, approves");
-  await cust.getByText("صيدلية قبلت طلبك").waitFor({ timeout: 35000 });
+  await cust.getByText("صيدلية قبلت طلبك").first().waitFor({ timeout: 35000 });
   await cust.getByText(/صيدلية الشفاء/).first().waitFor();
   await cust.screenshot({ path: `${OUT}/n04-offer.png`, fullPage: true });
   await cust.getByRole("button", { name: "موافق، أكّد الطلب" }).click();
@@ -80,6 +80,14 @@ try {
   const { data: o } = await admin.from("orders").select("status, request_id").eq("id", orderId).single();
   assert.equal(o.status, "accepted");
   assert.ok(o.request_id);
+  step("customer: order again from a past delivered order");
+  await cust.goto(APP + "/");
+  await cust.getByRole("heading", { name: /اطلب تاني بضغطة/ }).waitFor();
+  await cust.screenshot({ path: `${OUT}/n06-home-new-look.png`, fullPage: true });
+  await cust.getByRole("button", { name: /اطلب تاني/ }).first().click();
+  await cust.waitForURL(/\/cart/);
+  await cust.getByRole("button", { name: "زيادة" }).first().waitFor();
+  await cust.screenshot({ path: `${OUT}/n07-reorder-cart.png`, fullPage: true });
   assert.deepEqual(errors, []);
   console.log("PASS nearby e2e");
 } catch (e) {

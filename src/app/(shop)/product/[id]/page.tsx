@@ -107,7 +107,7 @@ export default function ProductPage() {
       <BackHeader title={p.name_ar} />
       <div className="flex flex-col gap-4 p-4">
         <Card className="flex gap-3">
-          <ProductThumb url={p.image_url} name={p.name_ar} />
+          <ProductThumb url={p.image_url} name={p.name_ar} regulatoryClass={p.regulatory_class} />
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold">{p.name_ar}</h2>
             {p.name_en && <p className="text-sm text-muted" dir="ltr">{p.name_en}</p>}
@@ -174,6 +174,14 @@ export default function ProductPage() {
                     {d && <p className="text-xs"><s className="text-muted">{egp(o.price)}</s> <Badge tone="brand">-{d}%</Badge></p>}
                   </div>
                 </div>
+                {o.delivery_enabled && o.delivers_to_area && (
+                  <div className="flex flex-wrap gap-1.5 text-xs font-medium">
+                    {o.delivery_eta_min && <span className="rounded-full bg-[#eef6f4] px-2.5 py-1">🛵 {o.delivery_eta_min} دقيقة</span>}
+                    <span className="rounded-full bg-[#eef6f4] px-2.5 py-1">💵 توصيل {Number(o.delivery_fee) ? egp(o.delivery_fee) : "مجاني"}</span>
+                    {o.free_delivery_min && <span className="rounded-full bg-[#fff4e0] px-2.5 py-1">🎁 مجاني فوق {egp(o.free_delivery_min)}</span>}
+                    {o.rating_count > 0 && <span className="rounded-full bg-[#fff8e1] px-2.5 py-1">⭐ {Number(o.rating_avg).toFixed(1)}</span>}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-1">
                   <Badge tone={stockTone}>{stockLabel}</Badge>
                   <Badge tone={FRESH_TONE[o.freshness]}>{FRESHNESS_LABEL[o.freshness]} · {timeAgo(o.last_updated_at)}</Badge>

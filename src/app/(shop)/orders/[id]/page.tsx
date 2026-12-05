@@ -12,6 +12,8 @@ import {
 } from "@/lib/format";
 import { addressText } from "@/components/address-form";
 import { BackHeader, Badge, Button, Card, Empty, ErrorBox, Field, Loading, Stars, cx, inputCls } from "@/components/ui";
+import { ReorderButton } from "@/components/reorder-button";
+import { EnableNotices } from "@/components/live-notices";
 
 type Order = {
   id: string; order_number: string; status: OrderStatus; fulfillment: "delivery" | "pickup"; pharmacy_id: string; customer_id: string;
@@ -29,6 +31,9 @@ const STEPS: Record<"delivery" | "pickup", OrderStatus[]> = {
   delivery: ["pending", "accepted", "preparing", "out_for_delivery", "delivered"],
   pickup: ["pending", "accepted", "preparing", "ready_for_pickup", "delivered"],
 };
+const STEP_EMOJI: Record<string, string> = { pending: "📝", accepted: "✅", preparing: "💊", out_for_delivery: "🛵", ready_for_pickup: "🏪", delivered: "🎉" };
+const STEP_LABEL: Record<string, string> = { pending: "اتبعت", accepted: "اتقبل", preparing: "بيتجهز", out_for_delivery: "في الطريق", ready_for_pickup: "جاهز", delivered: "اتسلم" };
+const clock = (s: string) => new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(s));
 const CANCEL_REASONS = ["لم أعد بحاجة للطلب", "وجدت سعرًا أفضل", "التأخير في الرد", "طلبت بالخطأ", "سبب آخر"];
 
 export default function OrderPage() {
@@ -123,16 +128,29 @@ export default function OrderPage() {
           </div>
           <p className="text-xs text-muted">{o.fulfillment === "delivery" ? "توصيل" : "استلام من الصيدلية"} · {dateTime(o.created_at)}</p>
           {o.status === "pending" && <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn">في انتظار تأكيد الصيدلية للتوفر والسعر. ستصلك إشعار فور الرد.</p>}
-          {isActive && o.status !== "pending" && (
-            <ol className="mt-1 flex items-center gap-1" aria-label="مراحل الطلب">
-              {steps.slice(1).map((s, i) => (
-                <li key={s} className="flex flex-1 flex-col items-center gap-1 text-center">
-                  <span className={cx("h-1.5 w-full rounded-full", i + 1 <= curIdx ? "bg-brand" : "bg-line")} />
-                  <span className={cx("text-[10px]", i + 1 === curIdx ? "font-bold text-brand" : "text-muted")}>{STATUS_LABEL[s]}</span>
-                </li>
-              ))}
+          {(isActive || o.status === "delivered") && (
+            <ol className="mt-2 flex items-start" aria-label="مراحل الطلب">
+              {steps.map((s, i) => {
+                const done = i <= curIdx;
+                const at = [...hist].reverse().find((h) => h.to_status === s)?.created_at;
+                return (
+                  <li key={s} className="relative flex flex-1 flex-col items-center gap-1 text-center" aria-current={i === curIdx ? "step" : undefined}>
+                    {i > 0 && <span aria-hidden className={cx("absolute left-1/2 top-5 h-1 w-full -translate-y-1/2 rounded-full", done ? "bg-brand" : "bg-line")} />}
+                    <span className={cx("relative z-10 grid h-10 w-10 place-items-center rounded-full text-xl transition", done ? "bg-brand-soft shadow-[0_4px_12px_rgb(11_107_92/0.25)]" : "bg-[#f1f4f3] opacity-50 grayscale", i === curIdx && isActive && "ring-2 ring-brand animate-pulse")}>
+                      <span aria-hidden>{STEP_EMOJI[s]}</span>
+                    </span>
+                    <span className={cx("text-[11px] leading-tight", i === curIdx ? "font-bold text-brand" : done ? "text-ink" : "text-muted")}>{STEP_LABEL[s]}</span>
+                    {done && at && <span className="num text-[10px] text-muted">{clock(at)}</span>}
+                  </li>
+                );
+              })}
             </ol>
           )}
+          {isActive && o.fulfillment === "delivery" && o.delivery_eta_min && o.status !== "pending" && (
+            <p className="flex items-center gap-2 rounded-xl bg-brand-soft p-3 text-sm text-brand"><span aria-hidden>⏱️</span> وقت التوصيل المتوقع حوالي {o.delivery_eta_min} دقيقة من القبول</p>
+          )}
+          {isActive && <p className="text-xs text-muted">الصفحة دي بتتحدث لوحدها، وهيوصلك إشعار مع كل خطوة.</p>}
+          {isActive && <EnableNotices />}
           {o.status === "rejected" && <p className="rounded-xl bg-danger-soft p-3 text-sm text-danger">رفضت الصيدلية الطلب: {o.rejection_reason}</p>}
           {o.status === "cancelled" && <p className="rounded-xl bg-danger-soft p-3 text-sm text-danger">تم الإلغاء{o.cancelled_by === "customer" ? " بواسطتك" : o.cancelled_by === "pharmacy" ? " بواسطة الصيدلية" : ""}: {o.cancellation_reason}</p>}
           {o.pharmacy_note && <p className="text-sm">ملاحظة الصيدلية: {o.pharmacy_note}</p>}
@@ -272,6 +290,7 @@ export default function OrderPage() {
           </ol>
         </Card>
         <Link href="/orders" className="text-center text-sm text-brand">كل طلباتي</Link>
+        {["delivered", "cancelled"].includes(o.status) && <ReorderButton orderId={o.id} />}
       </div>
     </main>
   );

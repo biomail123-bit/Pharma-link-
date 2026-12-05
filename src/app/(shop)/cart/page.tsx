@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/client";
 import { cartSubtotal, clearCart, setQty, useCart } from "@/lib/cart";
 import { egp, timeAgo } from "@/lib/format";
 import { BackHeader, Badge, Button, Card, Empty, ErrorBox } from "@/components/ui";
+import { CART_NOTE_KEY } from "@/components/reorder-button";
 
 type Live = { product_id: string; price: number; is_available: boolean; last_updated_at: string };
 
@@ -14,6 +15,16 @@ export default function CartPage() {
   const router = useRouter();
   const [live, setLive] = useState<Record<string, Live> | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    // one-time note left by "order again" (read after mount to keep server and client markup equal)
+    try {
+      const n = sessionStorage.getItem(CART_NOTE_KEY);
+      sessionStorage.removeItem(CART_NOTE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (n) setNote(n);
+    } catch {}
+  }, []);
   const ids = cart.items.map((i) => i.productId).join(",");
 
   useEffect(() => {
@@ -45,6 +56,7 @@ export default function CartPage() {
           </div>
           {cart.replacesOrderId && <Badge tone="info">بديل لطلب سابق</Badge>}
         </Card>
+        {note && <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn">{note}</p>}
         {err && <ErrorBox>{err}</ErrorBox>}
         {cart.items.map((i) => {
           const l = live?.[i.productId];

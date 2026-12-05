@@ -1,11 +1,13 @@
 import { BottomNav, CartFab } from "@/components/bottom-nav";
 import { DemoBanner } from "@/components/ui";
+import { LiveNotices } from "@/components/live-notices";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto min-h-screen max-w-lg bg-ground pb-24">
+    <div className="app-bg mx-auto min-h-screen max-w-lg pb-28">
       <DemoBanner />
       {children}
+      <LiveNotices />
       <CartFab />
       <BottomNav />
     </div>

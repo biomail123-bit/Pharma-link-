@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode, ButtonHTMLAttributes } from "react";
+import type { ReactNode, ButtonHTMLAttributes, CSSProperties } from "react";
 import { IS_DEMO } from "@/lib/format";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -72,7 +72,12 @@ export function Empty({ title, body, action }: { title: string; body?: ReactNode
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-line bg-white p-4", className)}>{children}</div>;
+  return <div className={cx("soft p-4", className)}>{children}</div>;
+}
+
+/** Colorful emoji in a soft glossy tile. */
+export function IconTile({ emoji, tint, small }: { emoji: string; tint?: string; small?: boolean }) {
+  return <span aria-hidden className={cx("icon-tile", small && "sm")} style={tint ? ({ "--tile": tint } as CSSProperties) : undefined}><span>{emoji}</span></span>;
 }
 
 export function Field({ label, hint, children, id }: { label: string; hint?: string; children: ReactNode; id?: string }) {

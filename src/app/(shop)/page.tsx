@@ -8,15 +8,20 @@ import { useAuth } from "@/lib/auth";
 import { useLoad, must } from "@/lib/data";
 import { ACTIVE_STATUSES, STATUS_LABEL, STATUS_TONE, egp, type OrderStatus } from "@/lib/format";
 import { AreaPicker } from "@/components/area-picker";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, IconTile } from "@/components/ui";
+import { ReorderButton } from "@/components/reorder-button";
 import { OfferCard, type Offer } from "@/components/offer-card";
 
 type Cat = { id: number; name_ar: string; icon: string | null };
+const CAT_EMOJI: Record<string, [string, string]> = {
+  pill: ["💊", "#e3f1fb"], vitamin: ["🍊", "#fff0d9"], drop: ["🧴", "#fbe7f1"], baby: ["🍼", "#eaf0ff"], care: ["🪥", "#e6f6f1"], kit: ["🩺", "#ece8fb"],
+};
+const STATUS_EMOJI: Partial<Record<OrderStatus, string>> = { pending: "⏳", accepted: "✅", preparing: "💊", ready_for_pickup: "🏪", out_for_delivery: "🛵" };
 
 export default function Home() {
   const router = useRouter();
   const area = useArea();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [q, setQ] = useState("");
   const cats = useLoad(async () => must(await supabase().from("categories").select("id, name_ar, icon").eq("is_active", true).is("parent_id", null).order("sort")) as Cat[], []);
   const offers = useLoad(async () => must(await supabase().rpc("get_offers", { p_area: area?.id ?? null })) as Offer[], [area?.id]);
@@ -27,26 +32,42 @@ export default function Home() {
     ) as unknown as { id: string; order_number: string; status: OrderStatus; total_estimated: number; total_confirmed: number | null; pharmacies: { name_ar: string } | null }[];
   }, [user?.id]);
 
+  const past = useLoad(async () => {
+    if (!user) return [];
+    return must(
+      await supabase().from("orders").select("id, order_number, created_at, pharmacies(name_ar), order_items(quantity, product_snapshot)").eq("status", "delivered").order("created_at", { ascending: false }).limit(2),
+    ) as unknown as { id: string; order_number: string; created_at: string; pharmacies: { name_ar: string } | null; order_items: { quantity: number; product_snapshot: { name_ar?: string } }[] }[];
+  }, [user?.id]);
+  const firstName = profile?.full_name?.split(" ")[0];
+
+  const QUICK: [string, string, string, string][] = [
+    ["🛵", "#e6f6f1", "اطلب من أقرب صيدلية", "/search"],
+    ["🔁", "#eaf0ff", "اطلب طلب قديم تاني", "/orders?tab=past"],
+    ["🏷️", "#fff0d9", "عروض الصيدليات", "/offers"],
+    ["📦", "#fbe7f1", "تابع طلباتك", "/orders"],
+  ];
+
   return (
     <main>
-      <section className="bg-brand px-4 pb-6 pt-4 text-white">
+      <section className="hero-grad rounded-b-[32px] px-4 pb-6 pt-4 text-white shadow-[0_10px_30px_rgb(11_107_92/0.25)]">
         <div className="mb-4 flex items-center justify-between">
-          <span className="text-lg font-bold">فارما لينك</span>
+          <span className="flex items-center gap-2 text-lg font-bold"><span aria-hidden className="text-2xl drop-shadow">💚</span> فارما لينك</span>
           <AreaPicker />
         </div>
-        <h1 className="mb-1 text-xl font-bold">دوّر على دوائك في صيدليات منطقتك</h1>
-        <p className="mb-4 text-sm text-white/80">قارن السعر والتوفر وآخر تحديث، واطلب توصيل أو استلام.</p>
+        <h1 className="mb-1 text-xl font-bold">{firstName ? `أهلًا ${firstName} 👋` : "دوّر على دوائك في صيدليات منطقتك"}</h1>
+        <p className="mb-4 text-sm text-white/85">قارن السعر والتوفر وآخر تحديث، واطلب توصيل أو استلام.</p>
         <form
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
             router.push(`/search?q=${encodeURIComponent(q.trim())}`);
           }}
-          className="flex gap-2"
+          className="flex gap-2 rounded-2xl bg-white p-1.5 shadow-lg"
         >
           <label htmlFor="home-q" className="sr-only">ابحث عن دواء</label>
-          <input id="home-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم الدواء أو المادة الفعالة أو الباركود" className="min-w-0 flex-1 rounded-xl bg-white px-3 py-3 text-[15px] text-ink outline-none" />
-          <button className="rounded-xl bg-white/15 px-4 font-semibold">بحث</button>
+          <span aria-hidden className="grid w-9 place-items-center text-lg">🔍</span>
+          <input id="home-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم الدواء أو المادة الفعالة أو الباركود" className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-[15px] text-ink outline-none" />
+          <button className="rounded-xl bg-brand px-4 font-semibold text-white">بحث</button>
         </form>
       </section>
 
@@ -56,8 +77,9 @@ export default function Home() {
             <h2 id="active-h" className="font-bold">طلبات جارية</h2>
             {active.data.map((o) => (
               <Link key={o.id} href={`/orders/${o.id}`}>
-                <Card className="flex items-center justify-between gap-3">
-                  <div>
+                <Card className="flex items-center gap-3">
+                  <IconTile emoji={STATUS_EMOJI[o.status] ?? "📦"} tint="#e6f6f1" small />
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold">{o.pharmacies?.name_ar}</p>
                     <p className="text-xs text-muted">طلب {o.order_number} · {egp(o.total_confirmed ?? o.total_estimated)}</p>
                   </div>
@@ -68,11 +90,40 @@ export default function Home() {
           </section>
         )}
 
+        <section aria-labelledby="quick-h">
+          <h2 id="quick-h" className="mb-2 font-bold">إجراءات سريعة</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {QUICK.map(([e, tint, label, href]) => (
+              <Link key={href} href={href} className="soft flex items-center gap-3 p-3 active:scale-[0.98]">
+                <IconTile emoji={e} tint={tint} />
+                <span className="text-sm font-semibold leading-snug">{label}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {past.data && past.data.length > 0 && (
+          <section aria-labelledby="again-h" className="flex flex-col gap-2">
+            <h2 id="again-h" className="font-bold">اطلب تاني بضغطة 🔁</h2>
+            {past.data.map((o) => (
+              <Card key={o.id} className="flex items-center gap-3">
+                <IconTile emoji="💊" tint="#eaf0ff" small />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{o.order_items.map((i) => i.product_snapshot.name_ar).join("، ")}</p>
+                  <p className="text-xs text-muted">{o.pharmacies?.name_ar}</p>
+                </div>
+                <ReorderButton orderId={o.id} compact label="اطلب تاني" />
+              </Card>
+            ))}
+          </section>
+        )}
+
         <section aria-labelledby="cats-h">
           <h2 id="cats-h" className="mb-2 font-bold">الأقسام</h2>
           <div className="grid grid-cols-3 gap-2">
             {(cats.data ?? []).map((c) => (
-              <Link key={c.id} href={`/search?cat=${c.id}`} className="rounded-2xl border border-line bg-white px-2 py-4 text-center text-sm font-medium hover:border-brand/40">
+              <Link key={c.id} href={`/search?cat=${c.id}`} className="soft flex flex-col items-center gap-2 px-2 py-4 text-center text-[13px] font-medium active:scale-[0.98]">
+                <IconTile emoji={(CAT_EMOJI[c.icon ?? ""] ?? ["💊"])[0]} tint={(CAT_EMOJI[c.icon ?? ""] ?? ["", "#e7f2ef"])[1]} />
                 {c.name_ar}
               </Link>
             ))}
@@ -92,7 +143,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section aria-labelledby="how-h" className="rounded-2xl bg-white p-4 border border-line">
+        <section aria-labelledby="how-h" className="soft p-4">
           <h2 id="how-h" className="mb-3 font-bold">إزاي بيشتغل؟</h2>
           <ol className="flex flex-col gap-2 text-sm">
             <li><b>1.</b> ابحث عن الدواء وقارن الصيدليات بالسعر والمسافة وآخر تحديث للمخزون.</li>

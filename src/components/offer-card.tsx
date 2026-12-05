@@ -12,7 +12,7 @@ export type Offer = {
 
 export function OfferCard({ o }: { o: Offer }) {
   const body = (
-    <div className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-white p-4">
+    <div className="soft flex h-full flex-col gap-2 p-4">
       <div className="flex items-center justify-between gap-2">
         {o.discount_percent ? <Badge tone="brand">خصم {Number(o.discount_percent)}%</Badge> : <Badge tone="info">عرض</Badge>}
         {o.is_sponsored && <Badge>إعلان ممول</Badge>}

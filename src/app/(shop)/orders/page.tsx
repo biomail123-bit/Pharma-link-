@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ReorderButton } from "@/components/reorder-button";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useLoad, must } from "@/lib/data";
@@ -11,8 +13,12 @@ type Req = { id: string; request_number: string; status: "open" | "offered"; cre
 type Row = { id: string; order_number: string; status: OrderStatus; fulfillment: string; total_estimated: number; total_confirmed: number | null; created_at: string; pharmacies: { name_ar: string } | null };
 
 export default function OrdersPage() {
+  return <Suspense fallback={<Loading />}><OrdersInner /></Suspense>;
+}
+
+function OrdersInner() {
   const { user, loading } = useAuth();
-  const [tab, setTab] = useState<"active" | "past">("active");
+  const [tab, setTab] = useState<"active" | "past">(useSearchParams().get("tab") === "past" ? "past" : "active");
   const orders = useLoad(async () => {
     if (!user) return [] as Row[];
     return must(await supabase().from("orders").select("id, order_number, status, fulfillment, total_estimated, total_confirmed, created_at, pharmacies(name_ar)").order("created_at", { ascending: false }).limit(100)) as unknown as Row[];
@@ -63,6 +69,7 @@ export default function OrdersPage() {
                 <span>{o.order_number} · {o.fulfillment === "delivery" ? "توصيل" : "استلام"} · {dateTime(o.created_at)}</span>
                 <span className="num font-semibold text-ink">{egp(o.total_confirmed ?? o.total_estimated)}</span>
               </div>
+              {o.status === "delivered" && <div className="mt-1"><ReorderButton orderId={o.id} compact label="اطلب تاني" /></div>}
             </Card>
           </Link>
         ))}
