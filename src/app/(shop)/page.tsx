@@ -57,7 +57,7 @@ export default function Home() {
     <main>
       <section className="hero-grad rounded-b-[32px] px-4 pb-6 pt-4 text-white shadow-[0_10px_30px_rgb(11_107_92/0.25)]">
         <div className="mb-4 flex items-center justify-between">
-          <span className="flex items-center gap-2 text-lg font-bold"><span aria-hidden className="text-2xl drop-shadow">💚</span> فارما لينك</span>
+          <span className="text-lg font-bold">فارما لينك</span>
           <AreaPicker />
         </div>
         <h1 className="mb-1 text-xl font-bold">{firstName ? `أهلًا ${firstName} 👋` : "دوّر على دوائك في صيدليات منطقتك"}</h1>
