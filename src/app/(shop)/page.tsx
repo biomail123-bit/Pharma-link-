@@ -11,6 +11,9 @@ import { AreaPicker } from "@/components/area-picker";
 import { Badge, Card, IconTile } from "@/components/ui";
 import { ReorderButton } from "@/components/reorder-button";
 import { OfferCard, type Offer } from "@/components/offer-card";
+import { PharmacyCard } from "@/components/pharmacy-card";
+import { useFavoriteIds } from "@/lib/favorites";
+import { loadPharmacies } from "@/lib/pharmacies";
 
 type Cat = { id: number; name_ar: string; icon: string | null };
 const CAT_EMOJI: Record<string, [string, string]> = {
@@ -38,13 +41,16 @@ export default function Home() {
       await supabase().from("orders").select("id, order_number, created_at, pharmacies(name_ar), order_items(quantity, product_snapshot)").eq("status", "delivered").order("created_at", { ascending: false }).limit(2),
     ) as unknown as { id: string; order_number: string; created_at: string; pharmacies: { name_ar: string } | null; order_items: { quantity: number; product_snapshot: { name_ar?: string } }[] }[];
   }, [user?.id]);
+  const fav = useFavoriteIds(user?.id);
+  const favIds = [...fav.ids].sort();
+  const favs = useLoad(() => loadPharmacies(favIds), [favIds.join(",")]);
   const firstName = profile?.full_name?.split(" ")[0];
 
   const QUICK: [string, string, string, string][] = [
     ["🛵", "#e6f6f1", "اطلب من أقرب صيدلية", "/search"],
     ["🔁", "#eaf0ff", "اطلب طلب قديم تاني", "/orders?tab=past"],
     ["🏷️", "#fff0d9", "عروض الصيدليات", "/offers"],
-    ["📦", "#fbe7f1", "تابع طلباتك", "/orders"],
+    ["🏥", "#fbe7f1", "الصيدليات القريبة", "/pharmacies"],
   ];
 
   return (
@@ -101,6 +107,30 @@ export default function Home() {
             ))}
           </div>
         </section>
+
+        {user && (
+          <section aria-labelledby="fav-h">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 id="fav-h" className="font-bold">صيدلياتي المفضلة ❤️</h2>
+              <Link href="/pharmacies" className="text-sm text-brand">كل الصيدليات</Link>
+            </div>
+            {favs.data && favs.data.length > 0 ? (
+              <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+                {favs.data.map((p) => (
+                  <div key={p.id} className="w-[250px] shrink-0 snap-start"><PharmacyCard p={p} areaId={area?.id} compact /></div>
+                ))}
+              </div>
+            ) : (
+              fav.ready && favIds.length === 0 && (
+                <Link href="/pharmacies" className="soft flex items-center gap-3 p-3 text-sm">
+                  <IconTile emoji="🤍" tint="#fbe7f1" small />
+                  <span className="flex-1">احفظ صيدليتك اللي بتتعامل معاها عشان تطلب منها بسرعة.</span>
+                  <span className="font-semibold text-brand">اختار</span>
+                </Link>
+              )
+            )}
+          </section>
+        )}
 
         {past.data && past.data.length > 0 && (
           <section aria-labelledby="again-h" className="flex flex-col gap-2">

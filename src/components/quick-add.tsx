@@ -12,7 +12,7 @@ type Item = Omit<CartItem, "qty">;
  * pharmacy has it, otherwise to a cart sent to the nearest available pharmacy. With a pharmacy (an offer card):
  * adds from that pharmacy. Once in the cart it turns into − n +.
  */
-export function QuickAdd({ item, pharmacy, productHref }: { item: Item; pharmacy?: { id: string; name: string }; productHref: string }) {
+export function QuickAdd({ item, pharmacy, productHref, onConflict, disabled }: { item: Item; pharmacy?: { id: string; name: string }; productHref: string; onConflict?: () => void; disabled?: boolean }) {
   const cart = useCart();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,7 @@ export function QuickAdd({ item, pharmacy, productHref }: { item: Item; pharmacy
   const add = async (e: React.MouseEvent) => {
     stop(e);
     if (pharmacy) {
-      if (!canAddFrom(pharmacy.id)) return router.push(productHref); // cart holds another pharmacy: let the customer choose there
+      if (!canAddFrom(pharmacy.id)) return onConflict ? onConflict() : router.push(productHref); // cart holds another pharmacy
       return addToCart(pharmacy, item);
     }
     const c = cartStore.get();
@@ -47,6 +47,6 @@ export function QuickAdd({ item, pharmacy, productHref }: { item: Item; pharmacy
     );
   }
   return (
-    <button onClick={add} disabled={busy} aria-label={`أضف ${item.name} للسلة`} className={cx(btn, "bg-brand text-white disabled:opacity-50")}>+</button>
+    <button onClick={add} disabled={busy || disabled} aria-label={`أضف ${item.name} للسلة`} className={cx(btn, "bg-brand text-white disabled:opacity-50")}>+</button>
   );
 }

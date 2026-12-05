@@ -6,6 +6,10 @@ import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useLoad, must } from "@/lib/data";
 import { dateOnly, errText } from "@/lib/format";
+import { useArea } from "@/lib/area";
+import { useFavoriteIds } from "@/lib/favorites";
+import { loadPharmacies } from "@/lib/pharmacies";
+import { PharmacyCard } from "@/components/pharmacy-card";
 import { AddressForm, addressText, type Address } from "@/components/address-form";
 import { Badge, Button, Card, Empty, ErrorBox, Loading, inputCls } from "@/components/ui";
 
@@ -75,6 +79,8 @@ export default function AccountPage() {
 
       <Link href="/notifications"><Card className="flex items-center justify-between"><span>الإشعارات</span>{!!unread.data && <Badge tone="brand">{unread.data}</Badge>}</Card></Link>
 
+      <FavoritesSection userId={user.id} />
+
       <section className="flex flex-col gap-2">
         <h2 className="font-bold">عناويني</h2>
         {addrs.data?.map((a) =>
@@ -111,6 +117,23 @@ export default function AccountPage() {
       <Button variant="secondary" onClick={async () => { await supabase().auth.signOut(); router.replace("/"); }}>تسجيل الخروج</Button>
       <Links />
     </main>
+  );
+}
+
+function FavoritesSection({ userId }: { userId: string }) {
+  const area = useArea();
+  const fav = useFavoriteIds(userId);
+  const ids = [...fav.ids].sort();
+  const list = useLoad(() => loadPharmacies(ids), [ids.join(",")]);
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="acc-fav-h">
+      <div className="flex items-center justify-between">
+        <h2 id="acc-fav-h" className="font-bold">صيدلياتي المفضلة ❤️</h2>
+        <Link href="/pharmacies" className="text-sm text-brand">+ أضف صيدلية</Link>
+      </div>
+      {fav.ready && ids.length === 0 && <p className="text-sm text-muted">لسه ما حفظتش صيدليات. دوس على 🤍 جنب أي صيدلية.</p>}
+      {(list.data ?? []).map((p) => <PharmacyCard key={p.id} p={p} areaId={area?.id} compact />)}
+    </section>
   );
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
@@ -8,6 +9,7 @@ import { addToCart, addToCartAny, canAddFrom, useCart } from "@/lib/cart";
 import { egp, productLabel, REG_CLASS_LABEL, timeAgo, isOpenNow, FRESHNESS_LABEL, type Freshness } from "@/lib/format";
 import { AreaPicker } from "@/components/area-picker";
 import { ProductThumb } from "@/components/product-row";
+import { FavoriteButton } from "@/components/favorite-button";
 import { BackHeader, Badge, Button, Card, Empty, ErrorBox, Loading, Stars, cx } from "@/components/ui";
 
 type Product = { id: string; name_ar: string; name_en: string | null; brand: string | null; manufacturer: string | null; active_ingredient: string | null; strength: string | null; dosage_form: string | null; pack_size: string | null; barcode: string | null; image_url: string | null; regulatory_class: string };
@@ -163,12 +165,13 @@ export default function ProductPage() {
               <Card key={o.pharmacy_id} className={cx("flex flex-col gap-2", !o.is_available && "opacity-70")}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-bold">{o.pharmacy_name}</p>
+                    <Link href={`/pharmacies/${o.pharmacy_id}`} className="font-bold underline-offset-2 hover:underline">{o.pharmacy_name} ‹</Link>
                     <p className="text-xs text-muted">{o.area_name}{o.distance_km != null && ` · ${o.distance_km} كم`}</p>
                     <div className="mt-1 flex items-center gap-1 text-xs text-muted">
                       {o.rating_count > 0 ? <><Stars value={Number(o.rating_avg)} /> <span>({o.rating_count})</span></> : <span>لا توجد تقييمات بعد</span>}
                     </div>
                   </div>
+                  <FavoriteButton pharmacyId={o.pharmacy_id} name={o.pharmacy_name} className="h-9 w-9 shrink-0" />
                   <div className="text-left">
                     <p className="num text-lg font-bold text-brand">{egp(priceOf(o))}</p>
                     {d && <p className="text-xs"><s className="text-muted">{egp(o.price)}</s> <Badge tone="brand">-{d}%</Badge></p>}
